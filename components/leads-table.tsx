@@ -101,6 +101,12 @@ export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "al
     if (detail?.id === lead.id) setDetail(data as Lead);
   }
 
+  async function sendToFollowUp(lead: Lead) {
+    const defaultAt = lead.follow_up_at ?? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    await save(lead, { status: "follow_up", follow_up_at: defaultAt });
+    say(`${leadCode(lead.lead_no)} sent to Follow-Ups`);
+  }
+
   async function reassign(lead: Lead, bdeId: string) {
     const r = await reassignLeadAction(lead.id, bdeId || null);
     if (r.error) say(r.error, true);
@@ -187,7 +193,7 @@ export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "al
         <div className="overflow-x-auto">
           <table className="w-full min-w-[2280px] table-fixed border-collapse text-sm">
             <colgroup>
-              {[96, 170, 180, 190, 180, 200, 160, 170, 180, 130, 200, 230, 130, 260, 200].map((w, i) => (
+              {[96, 170, 180, 190, 180, 200, 160, 170, 180, 130, 200, 230, 130, 260, 260].map((w, i) => (
                 <col key={i} style={{ width: w }} />
               ))}
             </colgroup>
@@ -243,11 +249,22 @@ export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "al
                         onBlur={(e) => (e.target.value.trim() || null) !== l.business_name && save(l, { business_name: e.target.value.trim() || null })} />
                     </td>
                     <td className={`${td}`}>
-                      <select value={l.service_required ?? ""} className="cell-input cursor-pointer"
-                        onChange={(e) => save(l, { service_required: e.target.value || null })}>
+                      <select
+                        value={l.service_required ?? ""}
+                        className="cell-input cursor-pointer"
+                        onChange={(e) => {
+                          if (e.target.value === "__custom__") {
+                            const v = window.prompt("Type custom service required:", l.service_required ?? "");
+                            if (v !== null && v.trim()) save(l, { service_required: v.trim() });
+                            return;
+                          }
+                          save(l, { service_required: e.target.value || null });
+                        }}
+                      >
                         <option value="">—</option>
                         {services.map((s) => <option key={s}>{s}</option>)}
                         {l.service_required && !services.includes(l.service_required) && <option>{l.service_required}</option>}
+                        <option value="__custom__">+ Type custom…</option>
                       </select>
                     </td>
                     <td className={`${td} px-2`}>
@@ -269,7 +286,18 @@ export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "al
                       )}
                     </td>
                     <td className={`${td} px-2`}>
-                      <StatusSelect value={l.status} onChange={(v: LeadStatus) => save(l, { status: v })} />
+                      <StatusSelect
+                        value={l.status}
+                        onChange={(v: LeadStatus) => {
+                          if (v === "follow_up" && !l.follow_up_at) {
+                            const defaultAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+                            save(l, { status: v, follow_up_at: defaultAt });
+                            say(`${leadCode(l.lead_no)} sent to Follow-Ups (date set to tomorrow — edit anytime)`);
+                          } else {
+                            save(l, { status: v });
+                          }
+                        }}
+                      />
                     </td>
                     <td className={`${td}`}>
                       <input key={k} type="number" min={0} step="any" defaultValue={l.estimated_budget ?? ""} placeholder="—"
@@ -305,6 +333,15 @@ export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "al
                           className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25">
                           <WhatsAppIcon /> Chat
                         </a>
+                        {mode === "all" && !CLOSED_STATUSES.includes(l.status) && (
+                          <button
+                            onClick={() => sendToFollowUp(l)}
+                            title="Send directly to Follow-Ups"
+                            className="rounded-md bg-amber-500/15 px-2 py-1 text-xs font-medium text-amber-300 hover:bg-amber-500/25"
+                          >
+                            Follow-Up
+                          </button>
+                        )}
                         <button onClick={() => setDetail(l)} className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-char hover:text-white">View</button>
                         {isAdmin && (
                           <button onClick={() => remove(l)} className="rounded-md px-2 py-1 text-xs text-zinc-500 hover:bg-rose-500/10 hover:text-rose-300">Delete</button>
