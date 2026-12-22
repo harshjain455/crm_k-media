@@ -40,7 +40,7 @@ export default function Sidebar({ name, role }: { name: string; role: string }) 
           <Link
             key={n.href}
             href={n.href}
-            prefetch={true}
+            prefetch={false}
             onClick={() => setOpen(false)}
             className={`group relative flex items-center gap-3 overflow-hidden rounded-xl px-3.5 py-2.5 text-sm transition-all duration-200 ${
               active
@@ -84,12 +84,12 @@ export default function Sidebar({ name, role }: { name: string; role: string }) 
   );
 
   const brand = (
-    <Link href="/dashboard" prefetch={true} className="group flex items-center px-1 py-1">
+    <Link href="/dashboard" prefetch={false} className="group flex items-center px-1 py-1">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/kmedia-logo.png"
         alt="Kmedia"
-        className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03] drop-shadow-[0_4px_16px_rgba(225,29,46,0.35)]"
+        className="h-9 w-auto object-contain transition-transform duration-150 group-hover:scale-[1.03]"
       />
     </Link>
   );

@@ -141,7 +141,6 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
     }
 
     router.replace("/dashboard");
-    router.refresh();
   }
 
   async function onSubmit(e: React.FormEvent) {
