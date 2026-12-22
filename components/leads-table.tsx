@@ -24,8 +24,9 @@ function WhatsAppIcon() {
   );
 }
 
-export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "all" }: {
+export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "all", initialRows, initialCount }: {
   userId: string; isAdmin: boolean; bdes: Bde[]; services: string[]; mode?: "all" | "followups";
+  initialRows?: Lead[]; initialCount?: number;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -38,9 +39,11 @@ export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "al
   }, [params, mode]);
   const page = Math.max(1, Number(params.get("page") || 1));
 
-  const [rows, setRows] = useState<Lead[]>([]);
-  const [count, setCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const hasInitial = initialRows !== undefined;
+  const [rows, setRows] = useState<Lead[]>(initialRows ?? []);
+  const [count, setCount] = useState(initialCount ?? 0);
+  const [loading, setLoading] = useState(!hasInitial);
+  const skipFirstFetchRef = useRef(hasInitial && params.toString() === "");
   const [flash, setFlash] = useState<{ text: string; error?: boolean }>();
   const [showAdd, setShowAdd] = useState(false);
   const [detail, setDetail] = useState<Lead | null>(null);
@@ -63,7 +66,13 @@ export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "al
     setLoading(false);
   }, [supabase, filters, page, mode, say]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (skipFirstFetchRef.current) {
+      skipFirstFetchRef.current = false;
+      return;
+    }
+    load();
+  }, [load]);
   useEffect(() => {
     const h = () => load();
     window.addEventListener("leads:changed", h);
