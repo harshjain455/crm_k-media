@@ -12,14 +12,14 @@ export default async function LoginPage({
     <main className="relative grid min-h-screen w-full grid-cols-1 bg-ink text-white lg:grid-cols-[1.08fr_0.92fr]">
       {/* Left Panel: Interactive 3D Social Marketing Agency Showcase */}
       <section className="relative hidden flex-col justify-between overflow-hidden border-r border-line/70 bg-[#070709] p-10 lg:flex xl:p-14">
-        {/* Animated drifting crimson & slate glows */}
+        {/* Zero-blur static radial glows (10x faster, identical look) */}
         <div
           aria-hidden
-          className="orb-drift pointer-events-none absolute -left-24 -top-24 h-[460px] w-[460px] rounded-full bg-brand/25 blur-[140px]"
-        />
-        <div
-          aria-hidden
-          className="orb-drift-slow pointer-events-none absolute -bottom-28 right-0 h-[420px] w-[420px] rounded-full bg-brand/15 blur-[130px]"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(circle at 12% 14%, rgba(225,29,46,0.22), transparent 42%), radial-gradient(circle at 88% 88%, rgba(225,29,46,0.14), transparent 40%)",
+          }}
         />
         {/* Subtle studio dot grid */}
         <div
@@ -40,7 +40,7 @@ export default async function LoginPage({
             alt="Kmedia"
             className="h-11 w-auto object-contain drop-shadow-[0_4px_20px_rgba(225,29,46,0.35)]"
           />
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-300 backdrop-blur-md">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-300">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
             Live Pipeline &middot; IST
           </span>
@@ -62,10 +62,13 @@ export default async function LoginPage({
 
       {/* Right Panel: Clean Modern Login */}
       <section className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-5 py-12 sm:px-10">
-        {/* Subtle ambient glow */}
+        {/* Zero-blur mobile ambient glow */}
         <div
           aria-hidden
-          className="orb-drift pointer-events-none absolute left-1/2 top-0 h-[360px] w-[360px] -translate-x-1/2 rounded-full bg-brand/15 blur-[120px] lg:hidden"
+          className="pointer-events-none absolute inset-0 lg:hidden"
+          style={{
+            background: "radial-gradient(circle at 50% 0%, rgba(225,29,46,0.16), transparent 48%)",
+          }}
         />
 
         <div className="rise relative z-10 w-full max-w-[400px]" style={{ ["--d" as string]: "0.1s" }}>

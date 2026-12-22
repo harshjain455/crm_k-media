@@ -16,31 +16,50 @@ const METRIC_CYCLES = [
 
 export default function LoginShowcase() {
   const stageRef = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, mx: 50, my: 50 });
+  const cardRef = useRef<HTMLDivElement>(null);
+  const shineRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number>(0);
+  const targetRef = useRef({ rx: 0, ry: 0, mx: 50, my: 50 });
   const [cycle, setCycle] = useState(0);
 
   useEffect(() => {
     const id = window.setInterval(() => {
       setCycle((prev) => (prev + 1) % METRIC_CYCLES.length);
     }, 3600);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
   }, []);
+
+  function applyTilt() {
+    rafRef.current = 0;
+    const { rx, ry, mx, my } = targetRef.current;
+    if (cardRef.current) {
+      cardRef.current.style.transform = `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    }
+    if (shineRef.current) {
+      shineRef.current.style.background = `radial-gradient(360px circle at ${mx.toFixed(1)}% ${my.toFixed(1)}%, rgba(255,90,102,0.14), transparent 55%)`;
+    }
+  }
 
   function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (e.pointerType !== "mouse" || !stageRef.current) return;
     const rect = stageRef.current.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width;
     const y = (e.clientY - rect.top) / rect.height;
-    setTilt({
-      ry: (x - 0.5) * 16,
-      rx: (0.5 - y) * 14,
+    targetRef.current = {
+      ry: (x - 0.5) * 14,
+      rx: (0.5 - y) * 12,
       mx: x * 100,
       my: y * 100,
-    });
+    };
+    if (!rafRef.current) rafRef.current = requestAnimationFrame(applyTilt);
   }
 
   function onPointerLeave() {
-    setTilt({ rx: 0, ry: 0, mx: 50, my: 50 });
+    targetRef.current = { rx: 0, ry: 0, mx: 50, my: 50 };
+    if (!rafRef.current) rafRef.current = requestAnimationFrame(applyTilt);
   }
 
   const current = METRIC_CYCLES[cycle];
@@ -51,52 +70,57 @@ export default function LoginShowcase() {
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
       className="relative z-10 my-auto flex items-center justify-center py-10"
-      style={{ perspective: "1200px" }}
     >
       <div
-        className="relative mx-auto w-full max-w-[520px] transition-transform duration-300 ease-out"
+        ref={cardRef}
+        className="relative mx-auto w-full max-w-[520px] will-change-transform"
         style={{
           transformStyle: "preserve-3d",
-          transform: `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
+          transform: "perspective(1200px) rotateX(0deg) rotateY(0deg)",
+          transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
-        {/* Outer floating depth aura */}
+        {/* Lightweight zero-blur depth aura */}
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-6 rounded-[36px] bg-gradient-to-br from-brand/30 via-transparent to-zinc-700/20 blur-2xl"
-          style={{ transform: "translateZ(-28px)" }}
+          className="pointer-events-none absolute -inset-10 rounded-[40px]"
+          style={{
+            background: "radial-gradient(circle at 50% 45%, rgba(225,29,46,0.18), transparent 68%)",
+            transform: "translateZ(-24px)",
+          }}
         />
 
         {/* Subtle 3D tilted wireframe backplate */}
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-2 rounded-[30px] border border-brand/20 bg-brand/[0.03]"
-          style={{ transform: "translateZ(-14px) rotate(-1.5deg)" }}
+          className="pointer-events-none absolute -inset-2 rounded-[30px] border border-brand/20 bg-brand/[0.025]"
+          style={{ transform: "translateZ(-12px) rotate(-1.4deg)" }}
         />
 
-        {/* Main 3D Glassmorphic Growth Card */}
+        {/* Main 3D Card (no heavy backdrop-blur inside preserve-3d) */}
         <div
-          className="relative overflow-hidden rounded-3xl border border-white/12 bg-zinc-950/80 p-6 shadow-[0_38px_90px_-24px_rgba(0,0,0,0.95)] backdrop-blur-xl"
+          className="relative overflow-hidden rounded-3xl border border-white/12 bg-[#0c0c10] p-6 shadow-[0_32px_70px_-24px_rgba(0,0,0,0.95)]"
           style={{ transformStyle: "preserve-3d" }}
         >
-          {/* Mouse-tracking spotlight sheen */}
+          {/* Zero-rerender mouse spotlight sheen */}
           <div
+            ref={shineRef}
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-300"
+            className="pointer-events-none absolute inset-0 rounded-3xl"
             style={{
-              background: `radial-gradient(380px circle at ${tilt.mx}% ${tilt.my}%, rgba(255,90,102,0.16), transparent 55%)`,
+              background: "radial-gradient(360px circle at 50% 50%, rgba(255,90,102,0.12), transparent 55%)",
             }}
           />
 
-          {/* Periodic light sweep */}
+          {/* Smooth periodic light sweep */}
           <div
             aria-hidden
-            className="card-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent"
+            className="card-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent"
           />
 
           <div
             className="relative flex items-start justify-between"
-            style={{ transform: "translateZ(26px)" }}
+            style={{ transform: "translateZ(20px)" }}
           >
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
@@ -107,22 +131,19 @@ export default function LoginShowcase() {
                 <span className="text-brand-light">&rarr;</span> Deals
               </h2>
             </div>
-            <span className="rounded-lg border border-brand/35 bg-brand/15 px-2.5 py-1 text-xs font-semibold text-brand-light shadow-[0_0_20px_-6px_rgba(225,29,46,0.7)] transition-all duration-300">
+            <span className="rounded-lg border border-brand/35 bg-brand/15 px-2.5 py-1 text-xs font-semibold text-brand-light">
               {current.badge}
             </span>
           </div>
 
-          {/* Animated SVG Growth Curve */}
+          {/* Crisp GPU-light SVG Growth Curve (no feGaussianBlur filter) */}
           <div
-            className="relative mt-5 rounded-2xl border border-white/[0.07] bg-black/55 p-4"
-            style={{ transform: "translateZ(22px)" }}
+            className="relative mt-5 rounded-2xl border border-white/[0.07] bg-[#070709] p-4"
+            style={{ transform: "translateZ(16px)" }}
           >
             <div className="mb-2 flex items-center justify-between text-[11px] text-zinc-400">
               <span>Social Campaign Conversion Flow</span>
-              <span
-                key={current.label}
-                className="font-semibold text-emerald-400 transition-opacity duration-300"
-              >
+              <span key={current.label} className="font-semibold text-emerald-400">
                 {current.label}
               </span>
             </div>
@@ -134,7 +155,7 @@ export default function LoginShowcase() {
             >
               <defs>
                 <linearGradient id="kmediaArea3d" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#e11d2e" stopOpacity="0.52" />
+                  <stop offset="0%" stopColor="#e11d2e" stopOpacity="0.48" />
                   <stop offset="100%" stopColor="#e11d2e" stopOpacity="0" />
                 </linearGradient>
                 <linearGradient id="kmediaLine3d" x1="0" y1="0" x2="1" y2="0">
@@ -142,13 +163,6 @@ export default function LoginShowcase() {
                   <stop offset="50%" stopColor="#e11d2e" />
                   <stop offset="100%" stopColor="#ffffff" />
                 </linearGradient>
-                <filter id="glowPoint" x="-50%" y="-50%" width="200%" height="200%">
-                  <feGaussianBlur stdDeviation="3.5" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
               </defs>
 
               <line x1="0" y1="30" x2="420" y2="30" stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" />
@@ -160,7 +174,6 @@ export default function LoginShowcase() {
                 fill="url(#kmediaArea3d)"
               />
               <path
-                id="kmediaCurvePath"
                 className="line-draw"
                 d="M0 98 C55 92, 80 72, 130 74 C180 76, 205 42, 258 46 C312 50, 345 18, 420 12"
                 stroke="url(#kmediaLine3d)"
@@ -168,32 +181,23 @@ export default function LoginShowcase() {
                 strokeLinecap="round"
               />
 
-              {/* Travelling glowing pulse dot */}
-              <circle r="4.5" fill="#ffffff" filter="url(#glowPoint)">
-                <animateMotion
-                  dur="4.2s"
-                  repeatCount="indefinite"
-                  path="M0 98 C55 92, 80 72, 130 74 C180 76, 205 42, 258 46 C312 50, 345 18, 420 12"
-                />
-              </circle>
-
               {/* Milestone nodes */}
               <circle cx="130" cy="74" r="4" fill="#ff5a66" />
               <circle cx="258" cy="46" r="4.5" fill="#e11d2e" />
-              <circle cx="420" cy="12" r="5" fill="#ffffff" filter="url(#glowPoint)" />
-              <circle cx="420" cy="12" r="11" fill="#ffffff" opacity="0.22" className="animate-ping" />
+              <circle cx="420" cy="12" r="10" fill="#e11d2e" opacity="0.28" className="blink" />
+              <circle cx="420" cy="12" r="4.5" fill="#ffffff" />
             </svg>
           </div>
 
           {/* Channel Pills */}
           <div
             className="relative mt-4 grid grid-cols-3 gap-2.5"
-            style={{ transform: "translateZ(20px)" }}
+            style={{ transform: "translateZ(14px)" }}
           >
             {CHANNELS.map((ch) => (
               <div
                 key={ch.name}
-                className="rounded-xl border border-white/[0.08] bg-white/[0.035] px-3 py-2.5 transition duration-200 hover:border-brand/40 hover:bg-white/[0.06]"
+                className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 transition-colors duration-200 hover:border-brand/40 hover:bg-white/[0.06]"
               >
                 <div className="flex items-center gap-1.5">
                   <span className={`h-1.5 w-1.5 rounded-full ${ch.dot}`} />
@@ -207,10 +211,8 @@ export default function LoginShowcase() {
           </div>
         </div>
 
-        {/* Floating 3D Satellite Card — Top Left */}
-        <div
-          className="float-3d-b absolute -left-8 -top-6 hidden items-center gap-2.5 rounded-2xl border border-white/12 bg-coal/95 px-3.5 py-2 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:flex"
-        >
+        {/* Floating 3D Satellite Card — Top Left (solid translucent, zero blur cost) */}
+        <div className="float-3d-b absolute -left-8 -top-6 hidden items-center gap-2.5 rounded-2xl border border-white/12 bg-[#111114] px-3.5 py-2 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.9)] will-change-transform sm:flex">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72" />
@@ -223,9 +225,7 @@ export default function LoginShowcase() {
         </div>
 
         {/* Floating 3D Satellite Card — Bottom Right */}
-        <div
-          className="float-3d-a absolute -bottom-6 -right-5 hidden items-center gap-3 rounded-2xl border border-white/12 bg-coal/95 px-4 py-2.5 shadow-[0_24px_60px_-14px_rgba(225,29,46,0.35)] backdrop-blur-xl sm:flex"
-        >
+        <div className="float-3d-a absolute -bottom-6 -right-5 hidden items-center gap-3 rounded-2xl border border-white/12 bg-[#111114] px-4 py-2.5 shadow-[0_20px_48px_-14px_rgba(225,29,46,0.3)] will-change-transform sm:flex">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/15 text-brand-light">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-4 w-4" aria-hidden>
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
