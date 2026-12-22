@@ -170,3 +170,27 @@ export async function sendTestAlertAction(): Promise<Result> {
   });
   return r.ok ? { ok: true } : { error: r.error };
 }
+
+/** Lets any signed-in user (BDE or Admin) update their own profile & availability. */
+export async function updateMyProfileAction(patch: {
+  full_name?: string; phone?: string | null; is_available?: boolean;
+}): Promise<Result> {
+  const { profile } = await getSession();
+  const clean: Record<string, unknown> = {};
+  if (patch.full_name !== undefined) {
+    const name = patch.full_name.trim();
+    if (!name) return { error: "Name cannot be empty" };
+    clean.full_name = name;
+  }
+  if (patch.phone !== undefined) {
+    clean.phone = patch.phone ? normalizePhone(patch.phone) : null;
+  }
+  if (patch.is_available !== undefined && profile.role === "bde") {
+    clean.is_available = patch.is_available;
+  }
+  if (!Object.keys(clean).length) return { ok: true };
+  const { error } = await createAdminClient().from("profiles").update(clean).eq("id", profile.id);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

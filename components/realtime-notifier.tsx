@@ -27,7 +27,9 @@ export default function RealtimeNotifier({ userId, isAdmin }: { userId: string; 
       const id = Date.now() + Math.random();
       setToasts((t) => [...t, { id, title, body }]);
       setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 8000);
-      if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
+      let alertsEnabled = true;
+      try { alertsEnabled = window.localStorage.getItem("kmedia_desktop_alerts") !== "off"; } catch { /* ignore */ }
+      if (alertsEnabled && typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
         new Notification(title, { body, icon: "/icon.svg" });
       }
     };

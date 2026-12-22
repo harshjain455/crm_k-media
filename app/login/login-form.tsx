@@ -70,24 +70,19 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberEmail, setRememberEmail] = useState(true);
+  const [rememberEmail, setRememberEmail] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
   const [error, setError] = useState(initialError);
   const [loading, setLoading] = useState(false);
 
-  // Auto-fill remembered email & smart auto-focus
+  // Always start with a clean empty email field (clear any old cached admin email).
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(REMEMBER_EMAIL_KEY);
-      if (saved) {
-        setEmail(saved);
-        requestAnimationFrame(() => passwordRef.current?.focus());
-      } else {
-        requestAnimationFrame(() => emailRef.current?.focus());
-      }
+      window.localStorage.removeItem(REMEMBER_EMAIL_KEY);
     } catch {
-      emailRef.current?.focus();
+      // ignore storage errors
     }
+    requestAnimationFrame(() => emailRef.current?.focus());
   }, []);
 
   async function onSubmit(e: React.FormEvent) {
@@ -150,7 +145,7 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
             id="email"
             type="email"
             required
-            autoComplete="email"
+            autoComplete="off"
             placeholder="name@kodandamedia.com"
             className="w-full bg-transparent py-3 text-sm text-white placeholder:text-zinc-500 outline-none"
             value={email}
