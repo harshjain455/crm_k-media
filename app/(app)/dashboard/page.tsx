@@ -95,7 +95,7 @@ export default async function DashboardPage() {
           <div className="mt-3 grid gap-3 md:grid-cols-3">
             {[
               { n: 1, done: perf.some((p) => p.is_active), title: "Add your BDEs", text: "Team → Add team member. Leads are shared among them automatically.", href: "/team" },
-              { n: 2, done: total > 0, title: "Connect WhatsApp", text: "Settings shows the webhook URL to paste in Meta. Every new chat becomes a lead.", href: "/settings" },
+              { n: 2, done: total > 0 || Boolean((process.env.GREEN_API_INSTANCE_ID && process.env.GREEN_API_TOKEN) || process.env.WHATSAPP_PHONE_NUMBER_ID), title: "Connect WhatsApp", text: "QR (Green-API) or Meta webhook active. Every new chat becomes a lead automatically.", href: "/settings" },
               { n: 3, done: total > 0, title: "Capture your first lead", text: "Send a WhatsApp message to your business number, or add a lead by hand.", href: "/leads" },
             ].map((st) => (
               <Link key={st.n} href={st.href} className="flex gap-3 rounded-lg border border-line bg-black/40 p-3.5 transition hover:border-brand/60">
