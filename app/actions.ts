@@ -115,6 +115,30 @@ export async function setMemberActiveAction(id: string, active: boolean): Promis
   return { ok: true };
 }
 
+/** Permanently deletes a removed team member from Auth and unassigns any leads linked to them. */
+export async function deleteMemberAction(id: string): Promise<Result> {
+  const { profile } = await requireAdmin();
+  if (id === profile.id) return { error: "You can't delete yourself" };
+  const admin = createAdminClient();
+
+  // Safety: ensure only removed members can be permanently deleted.
+  const { data: target, error: readErr } = await admin.from("profiles").select("id, is_active").eq("id", id).single();
+  if (readErr || !target) return { error: "Team member not found" };
+  if (target.is_active) return { error: "Remove the member first before deleting permanently" };
+
+  // Unassign any leads linked to this member so no leads are lost or fail FK checks.
+  const { error: unassignErr } = await admin.from("leads").update({ assigned_bde_id: null }).eq("assigned_bde_id", id);
+  if (unassignErr) return { error: unassignErr.message };
+
+  // Delete profile row (if not cascaded) and Auth user permanently.
+  await admin.from("profiles").delete().eq("id", id);
+  const { error: delErr } = await admin.auth.admin.deleteUser(id);
+  if (delErr) return { error: delErr.message };
+
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function resetPasswordAction(id: string, password: string): Promise<Result> {
   await requireAdmin();
   if (password.length < 8) return { error: "Password must be at least 8 characters" };

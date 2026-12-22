@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createBdeAction, resetPasswordAction, setMemberActiveAction, updateMemberAction } from "@/app/actions";
+import { createBdeAction, deleteMemberAction, resetPasswordAction, setMemberActiveAction, updateMemberAction } from "@/app/actions";
 import { formatPhone } from "@/lib/format";
 import type { Profile } from "@/lib/types";
 
@@ -117,8 +117,15 @@ export default function TeamManager({ team, currentUserId }: { team: Profile[]; 
                               run(() => setMemberActiveAction(m.id, false), `${m.full_name} removed`);
                           }}>Remove</button>
                       ) : (
-                        <button className="btn-ghost px-2.5 py-1 text-xs" disabled={pending}
-                          onClick={() => run(() => setMemberActiveAction(m.id, true), `${m.full_name} restored`)}>Restore</button>
+                        <>
+                          <button className="btn-ghost px-2.5 py-1 text-xs" disabled={pending}
+                            onClick={() => run(() => setMemberActiveAction(m.id, true), `${m.full_name} restored`)}>Restore</button>
+                          <button className="btn-danger px-2.5 py-1 text-xs" disabled={pending}
+                            onClick={() => {
+                              if (window.confirm(`Permanently delete ${m.full_name}? Their account will be removed completely and any leads assigned to them will become unassigned.`))
+                                run(() => deleteMemberAction(m.id), `${m.full_name} deleted permanently`);
+                            }}>Delete</button>
+                        </>
                       )}
                     </div>
                   )}
