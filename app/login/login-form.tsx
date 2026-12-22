@@ -4,21 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-const DEMO_ACCOUNTS = [
-  {
-    label: "Admin Access",
-    role: "Admin",
-    email: "admin@kmedia.in",
-    password: "Demo@1234",
-  },
-  {
-    label: "BDE Access",
-    role: "BDE",
-    email: "bde1@kmedia.in",
-    password: "Demo@1234",
-  },
-] as const;
-
 const REMEMBER_EMAIL_KEY = "kmedia_last_email";
 
 function MailIcon() {
@@ -88,9 +73,7 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
   const [rememberEmail, setRememberEmail] = useState(true);
   const [capsLockOn, setCapsLockOn] = useState(false);
   const [error, setError] = useState(initialError);
-  const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
-
-  const loading = loadingTarget !== null;
+  const [loading, setLoading] = useState(false);
 
   // Auto-fill remembered email & smart auto-focus
   useEffect(() => {
@@ -107,16 +90,17 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
     }
   }, []);
 
-  async function signIn(targetEmail: string, targetPassword: string, source: string) {
-    const cleanEmail = targetEmail.trim();
-    if (!cleanEmail || !targetPassword) return;
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) return;
 
-    setLoadingTarget(source);
+    setLoading(true);
     setError(undefined);
 
     const { error } = await createClient().auth.signInWithPassword({
       email: cleanEmail,
-      password: targetPassword,
+      password,
     });
 
     if (error) {
@@ -125,7 +109,7 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
           ? "Incorrect email or password. Please verify your credentials."
           : error.message,
       );
-      setLoadingTarget(null);
+      setLoading(false);
       passwordRef.current?.focus();
       return;
     }
@@ -143,184 +127,127 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
     router.replace("/dashboard");
   }
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    await signIn(email, password, "form");
-  }
-
-  async function handleDemoLogin(demoEmail: string, demoPassword: string) {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    await signIn(demoEmail, demoPassword, demoEmail);
-  }
-
   function handlePasswordKeyEvent(e: React.KeyboardEvent<HTMLInputElement>) {
     setCapsLockOn(e.getModifierState("CapsLock"));
   }
 
   return (
-    <div className="w-full space-y-6">
-      <form onSubmit={onSubmit} className="space-y-4">
-        {/* Email Input */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="email"
-            className="block text-xs font-medium uppercase tracking-[0.12em] text-zinc-400"
-          >
-            Work Email
-          </label>
-          <div className="group flex items-center rounded-xl border border-line bg-coal/80 px-3.5 transition-all duration-200 focus-within:border-brand/70 focus-within:bg-coal focus-within:ring-2 focus-within:ring-brand/20 hover:border-zinc-600">
-            <span className="mr-3 shrink-0 text-zinc-500 transition-colors group-focus-within:text-brand-light">
-              <MailIcon />
-            </span>
-            <input
-              ref={emailRef}
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              placeholder="name@kmedia.in"
-              className="w-full bg-transparent py-3 text-sm text-white placeholder:text-zinc-500 outline-none"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {/* Password Input */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="password"
-              className="block text-xs font-medium uppercase tracking-[0.12em] text-zinc-400"
-            >
-              Password
-            </label>
-            {capsLockOn && (
-              <span className="text-[11px] font-medium text-amber-400">
-                Caps Lock is ON
-              </span>
-            )}
-          </div>
-          <div className="group flex items-center rounded-xl border border-line bg-coal/80 px-3.5 transition-all duration-200 focus-within:border-brand/70 focus-within:bg-coal focus-within:ring-2 focus-within:ring-brand/20 hover:border-zinc-600">
-            <span className="mr-3 shrink-0 text-zinc-500 transition-colors group-focus-within:text-brand-light">
-              <LockIcon />
-            </span>
-            <input
-              ref={passwordRef}
-              id="password"
-              type={showPassword ? "text" : "password"}
-              required
-              autoComplete="current-password"
-              placeholder="Enter your password"
-              className="w-full bg-transparent py-3 text-sm text-white placeholder:text-zinc-500 outline-none"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={handlePasswordKeyEvent}
-              onKeyUp={handlePasswordKeyEvent}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              title={showPassword ? "Hide password" : "Show password"}
-              className="ml-2 shrink-0 rounded-lg p-1.5 text-zinc-400 transition hover:bg-char hover:text-white focus:outline-none focus:ring-2 focus:ring-brand/30"
-            >
-              {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-            </button>
-          </div>
-        </div>
-
-        {/* Remember email */}
-        <div className="flex items-center justify-between pt-0.5">
-          <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-zinc-400 transition hover:text-zinc-200">
-            <input
-              type="checkbox"
-              checked={rememberEmail}
-              onChange={(e) => setRememberEmail(e.target.checked)}
-              className="h-3.5 w-3.5 cursor-pointer rounded border-line bg-coal accent-brand"
-            />
-            Remember my email
-          </label>
-          <span className="text-[11px] text-zinc-500">Auto-redirects to Dashboard</span>
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-300"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="mt-0.5 h-4 w-4 shrink-0" aria-hidden>
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            <span>{error}</span>
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-[#c81424] px-4 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_-10px_rgba(225,29,46,0.75)] transition-all duration-200 hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+    <form onSubmit={onSubmit} className="w-full space-y-4">
+      {/* Email Input */}
+      <div className="space-y-1.5">
+        <label
+          htmlFor="email"
+          className="block text-xs font-medium uppercase tracking-[0.12em] text-zinc-400"
         >
-          {loadingTarget === "form" ? (
-            <>
-              <Spinner />
-              <span>Signing you in…</span>
-            </>
-          ) : (
-            <>
-              <span>Sign in to workspace</span>
-              <ArrowRightIcon />
-            </>
-          )}
-        </button>
-      </form>
-
-      {/* Quick Demo Login */}
-      <div className="space-y-3 border-t border-line/80 pt-5">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
-            One-Click Test Login
+          Work Email
+        </label>
+        <div className="group flex items-center rounded-xl border border-line bg-coal/80 px-3.5 transition-all duration-200 focus-within:border-brand/70 focus-within:bg-coal focus-within:ring-2 focus-within:ring-brand/20 hover:border-zinc-600">
+          <span className="mr-3 shrink-0 text-zinc-500 transition-colors group-focus-within:text-brand-light">
+            <MailIcon />
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Dummy Mode
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {DEMO_ACCOUNTS.map((acc) => {
-            const isActive = loadingTarget === acc.email;
-            return (
-              <button
-                key={acc.email}
-                type="button"
-                disabled={loading}
-                onClick={() => handleDemoLogin(acc.email, acc.password)}
-                className="group relative flex flex-col items-start overflow-hidden rounded-xl border border-line bg-coal/70 px-3.5 py-2.5 text-left transition-all duration-200 hover:border-brand/60 hover:bg-char disabled:opacity-55"
-              >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-white group-hover:text-brand-light">
-                    {isActive && <Spinner />}
-                    {acc.label}
-                  </span>
-                  <span className="rounded-md bg-brand/15 px-1.5 py-0.5 text-[10px] font-semibold text-brand-light">
-                    {acc.role}
-                  </span>
-                </div>
-                <span className="mt-1 w-full truncate text-[11px] text-zinc-400">
-                  {acc.email}
-                </span>
-                <span className="text-[10px] text-zinc-500">
-                  Pass: {acc.password}
-                </span>
-              </button>
-            );
-          })}
+          <input
+            ref={emailRef}
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="name@kodandamedia.com"
+            className="w-full bg-transparent py-3 text-sm text-white placeholder:text-zinc-500 outline-none"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </div>
       </div>
-    </div>
+
+      {/* Password Input */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <label
+            htmlFor="password"
+            className="block text-xs font-medium uppercase tracking-[0.12em] text-zinc-400"
+          >
+            Password
+          </label>
+          {capsLockOn && (
+            <span className="text-[11px] font-medium text-amber-400">
+              Caps Lock is ON
+            </span>
+          )}
+        </div>
+        <div className="group flex items-center rounded-xl border border-line bg-coal/80 px-3.5 transition-all duration-200 focus-within:border-brand/70 focus-within:bg-coal focus-within:ring-2 focus-within:ring-brand/20 hover:border-zinc-600">
+          <span className="mr-3 shrink-0 text-zinc-500 transition-colors group-focus-within:text-brand-light">
+            <LockIcon />
+          </span>
+          <input
+            ref={passwordRef}
+            id="password"
+            type={showPassword ? "text" : "password"}
+            required
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            className="w-full bg-transparent py-3 text-sm text-white placeholder:text-zinc-500 outline-none"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={handlePasswordKeyEvent}
+            onKeyUp={handlePasswordKeyEvent}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            title={showPassword ? "Hide password" : "Show password"}
+            className="ml-2 shrink-0 rounded-lg p-1.5 text-zinc-400 transition hover:bg-char hover:text-white focus:outline-none focus:ring-2 focus:ring-brand/30"
+          >
+            {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+          </button>
+        </div>
+      </div>
+
+      {/* Remember email */}
+      <div className="flex items-center justify-between pt-0.5">
+        <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-zinc-400 transition hover:text-zinc-200">
+          <input
+            type="checkbox"
+            checked={rememberEmail}
+            onChange={(e) => setRememberEmail(e.target.checked)}
+            className="h-3.5 w-3.5 cursor-pointer rounded border-line bg-coal accent-brand"
+          />
+          Remember my email
+        </label>
+        <span className="text-[11px] text-zinc-500">Auto-redirects to Dashboard</span>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-300"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="mt-0.5 h-4 w-4 shrink-0" aria-hidden>
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>{error}</span>
+        </div>
+      )}
+
+      <button
+        type="submit"
+        disabled={loading}
+        className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-[#c81424] px-4 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_-10px_rgba(225,29,46,0.75)] transition-all duration-200 hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {loading ? (
+          <>
+            <Spinner />
+            <span>Signing you in…</span>
+          </>
+        ) : (
+          <>
+            <span>Sign in to workspace</span>
+            <ArrowRightIcon />
+          </>
+        )}
+      </button>
+    </form>
   );
 }
