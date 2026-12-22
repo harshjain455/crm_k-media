@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LogoMark } from "./icons";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: "M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z" },
@@ -13,9 +12,17 @@ const NAV = [
   { href: "/settings", label: "Settings", icon: "M10.3 4.3c.4-1.7 2.9-1.7 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.5-1c-1.6.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1.1-2.6c-1.7-.4-1.7-2.9 0-3.4a1.7 1.7 0 0 0 1.1-2.5c-.9-1.6.8-3.3 2.4-2.4a1.7 1.7 0 0 0 2.5-1.1zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" },
 ];
 
-function Icon({ d }: { d: string }) {
+function Icon({ d, active }: { d: string; active?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={active ? 2 : 1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`h-[18px] w-[18px] shrink-0 transition-transform duration-200 ${active ? "text-brand-light scale-105" : "group-hover:translate-x-0.5"}`}
+    >
       <path d={d} />
     </svg>
   );
@@ -26,14 +33,29 @@ export default function Sidebar({ name, role }: { name: string; role: string }) 
   const [open, setOpen] = useState(false);
 
   const nav = (
-    <nav className="flex flex-col gap-1">
+    <nav className="flex flex-col gap-1.5">
       {NAV.map((n) => {
         const active = path.startsWith(n.href);
         return (
-          <Link key={n.href} href={n.href} prefetch={true} onClick={() => setOpen(false)}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
-              active ? "bg-brand/12 font-medium text-brand-light shadow-[inset_3px_0_0_var(--color-brand)]" : "text-zinc-400 hover:bg-char hover:text-white"}`}>
-            <Icon d={n.icon} />{n.label}
+          <Link
+            key={n.href}
+            href={n.href}
+            prefetch={true}
+            onClick={() => setOpen(false)}
+            className={`group relative flex items-center gap-3 overflow-hidden rounded-xl px-3.5 py-2.5 text-sm transition-all duration-200 ${
+              active
+                ? "border border-brand/35 bg-[linear-gradient(90deg,rgba(225,29,46,0.22)_0%,rgba(225,29,46,0.06)_100%)] font-semibold text-white shadow-[0_6px_20px_-10px_rgba(225,29,46,0.85)]"
+                : "border border-transparent text-zinc-400 hover:border-zinc-800 hover:bg-zinc-900/70 hover:text-white"
+            }`}
+          >
+            {active && (
+              <span
+                aria-hidden
+                className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-brand shadow-[0_0_12px_rgba(225,29,46,0.9)]"
+              />
+            )}
+            <Icon d={n.icon} active={active} />
+            <span>{n.label}</span>
           </Link>
         );
       })}
@@ -41,54 +63,70 @@ export default function Sidebar({ name, role }: { name: string; role: string }) 
   );
 
   const footer = (
-    <div className="border-t border-line pt-4">
-      <div className="mb-3 flex items-center gap-3 px-1">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-bold uppercase text-[#ffffff]">
+    <div className="border-t border-zinc-800/80 pt-4">
+      <div className="mb-3 flex items-center gap-3 rounded-xl border border-zinc-800/70 bg-zinc-900/50 px-3 py-2.5">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-light to-brand text-xs font-bold uppercase text-white ring-2 ring-brand/30">
           {name.slice(0, 2)}
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{name}</p>
-          <p className="text-xs uppercase tracking-wider text-mute">{role === "admin" ? "Admin" : "BDE"}</p>
+          <p className="truncate text-sm font-semibold text-white">{name}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-light">
+            {role === "admin" ? "Admin" : "BDE"}
+          </p>
         </div>
       </div>
       <form action="/api/auth/signout" method="post">
-        <button className="btn-ghost w-full">Sign out</button>
+        <button className="btn-ghost w-full rounded-xl border-zinc-800 text-xs font-medium hover:border-brand/40 hover:bg-brand/10 hover:text-brand-light">
+          Sign out
+        </button>
       </form>
     </div>
   );
 
   const brand = (
-    <div className="flex items-center gap-2.5 px-1">
-      <LogoMark />
-      <div className="leading-tight">
-        <p className="text-[15px] font-extrabold tracking-wider">K-MEDIA</p>
-        <p className="text-[11px] uppercase tracking-[0.14em] text-brand-light">Lead Tracker</p>
-      </div>
-    </div>
+    <Link href="/dashboard" prefetch={true} className="group flex items-center px-1 py-1">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/kmedia-logo.png"
+        alt="Kmedia"
+        className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03] drop-shadow-[0_4px_16px_rgba(225,29,46,0.35)]"
+      />
+    </Link>
   );
 
   return (
     <>
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-ink/90 px-4 py-3 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-800/80 bg-[#08080b]/95 px-4 py-3 lg:hidden">
         {brand}
-        <button aria-label="Open menu" className="btn-ghost px-2.5" onClick={() => setOpen(true)}>
+        <button aria-label="Open menu" className="btn-ghost rounded-lg px-2.5" onClick={() => setOpen(true)}>
           <Icon d="M4 6h16M4 12h16M4 18h16" />
         </button>
       </header>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/70" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-64 flex-col justify-between border-r border-line bg-coal p-4">
+          <div className="absolute inset-0 bg-black/75" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-64 flex-col justify-between border-r border-zinc-800/80 bg-[linear-gradient(180deg,#0e0e13_0%,#08080a_100%)] p-4">
             <div className="space-y-6">{brand}{nav}</div>
             {footer}
           </aside>
         </div>
       )}
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col justify-between border-r border-line bg-coal p-4 lg:flex">
-        <div className="space-y-8">{brand}{nav}</div>
-        {footer}
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col justify-between border-r border-zinc-800/80 bg-[linear-gradient(180deg,#0e0e13_0%,#08080a_100%)] p-4 lg:flex">
+        {/* Subtle top crimson studio glow inside sidebar */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-32"
+          style={{
+            background: "radial-gradient(ellipse at 25% 0%, rgba(225,29,46,0.18), transparent 72%)",
+          }}
+        />
+        <div className="relative z-10 space-y-8">
+          <div className="border-b border-zinc-800/70 pb-5">{brand}</div>
+          {nav}
+        </div>
+        <div className="relative z-10">{footer}</div>
       </aside>
     </>
   );
