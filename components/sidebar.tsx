@@ -28,7 +28,7 @@ function Icon({ d, active }: { d: string; active?: boolean }) {
   );
 }
 
-export default function Sidebar({ name, role }: { name: string; role: string }) {
+export default function Sidebar({ name, role, avatarUrl }: { name: string; role: string; avatarUrl?: string | null }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -65,9 +65,18 @@ export default function Sidebar({ name, role }: { name: string; role: string }) 
   const footer = (
     <div className="border-t border-zinc-800/80 pt-4">
       <div className="mb-3 flex items-center gap-3 rounded-xl border border-zinc-800/70 bg-zinc-900/50 px-3 py-2.5">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-light to-brand text-xs font-bold uppercase text-white ring-2 ring-brand/30">
-          {name.slice(0, 2)}
-        </div>
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={avatarUrl}
+            alt={name}
+            className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-brand/35"
+          />
+        ) : (
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-light to-brand text-xs font-bold uppercase text-white ring-2 ring-brand/30">
+            {name.slice(0, 2)}
+          </div>
+        )}
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-white">{name}</p>
           <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-light">

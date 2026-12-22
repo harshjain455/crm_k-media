@@ -194,3 +194,54 @@ export async function updateMyProfileAction(patch: {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+const ALLOWED_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const EXT_MAP: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+/** Uploads a profile photo for the currently signed-in user to Supabase Storage `avatars` bucket. */
+export async function uploadAvatarAction(formData: FormData): Promise<Result & { avatarUrl?: string }> {
+  const { profile } = await getSession();
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Please choose an image file" };
+  if (!ALLOWED_AVATAR_TYPES.has(file.type)) return { error: "Only JPG, PNG, WebP, or GIF images are allowed" };
+  if (file.size > 2 * 1024 * 1024) return { error: "Image must be 2 MB or smaller" };
+
+  const admin = createAdminClient();
+  const ext = EXT_MAP[file.type] ?? "jpg";
+  const path = `${profile.id}.${ext}`;
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  const { error: upErr } = await admin.storage.from("avatars").upload(path, buffer, {
+    contentType: file.type,
+    upsert: true,
+    cacheControl: "3600",
+  });
+  if (upErr) return { error: upErr.message };
+
+  const { data: pub } = admin.storage.from("avatars").getPublicUrl(path);
+  const avatarUrl = `${pub.publicUrl}?t=${Date.now()}`;
+
+  const { data: existing } = await admin.auth.admin.getUserById(profile.id);
+  const meta = { ...(existing.user?.user_metadata ?? {}), avatar_url: avatarUrl };
+  const { error: metaErr } = await admin.auth.admin.updateUserById(profile.id, { user_metadata: meta });
+  if (metaErr) return { error: metaErr.message };
+
+  revalidatePath("/", "layout");
+  return { ok: true, avatarUrl };
+}
+
+export async function removeAvatarAction(): Promise<Result> {
+  const { profile } = await getSession();
+  const admin = createAdminClient();
+  const { data: existing } = await admin.auth.admin.getUserById(profile.id);
+  const meta = { ...(existing.user?.user_metadata ?? {}), avatar_url: null };
+  const { error } = await admin.auth.admin.updateUserById(profile.id, { user_metadata: meta });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

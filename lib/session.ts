@@ -8,7 +8,8 @@ import type { Profile } from "./types";
 export const getSession = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  const userId = data?.claims?.sub;
+  const claims = data?.claims;
+  const userId = claims?.sub;
   if (!userId) redirect("/login");
   const { data: profile } = await supabase
     .from("profiles")
@@ -16,7 +17,9 @@ export const getSession = cache(async () => {
     .eq("id", userId)
     .single<Profile>();
   if (!profile || !profile.is_active) redirect("/api/auth/signout?reason=inactive");
-  return { supabase, userId, profile, isAdmin: profile.role === "admin" };
+  const meta = (claims?.user_metadata ?? {}) as Record<string, unknown>;
+  const avatarUrl = typeof meta.avatar_url === "string" && meta.avatar_url ? meta.avatar_url : null;
+  return { supabase, userId, profile, avatarUrl, isAdmin: profile.role === "admin" };
 });
 
 export async function requireAdmin() {

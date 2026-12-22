@@ -8,7 +8,7 @@ import { whatsappConfigured } from "@/lib/whatsapp";
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const { profile, isAdmin } = await getSession();
+  const { profile, avatarUrl, isAdmin } = await getSession();
   const { settings } = await getTeamAndSettings();
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "your-domain.com";
@@ -27,7 +27,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Settings" subtitle={`Signed in as ${profile.email} · Timezone IST · Currency INR`} />
       <div className="max-w-3xl">
-        <PersonalSettings profile={profile} />
+        <PersonalSettings profile={profile} avatarUrl={avatarUrl} />
         {isAdmin && settings && (
           <AdminSettings
             settings={settings}

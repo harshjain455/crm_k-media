@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { sendTestAlertAction, updateMyProfileAction, updateSettingsAction } from "@/app/actions";
+import { removeAvatarAction, sendTestAlertAction, updateMyProfileAction, updateSettingsAction, uploadAvatarAction } from "@/app/actions";
 import type { AppSettings, Profile } from "@/lib/types";
 
 const NOTIFY_PREF_KEY = "kmedia_desktop_alerts";
@@ -38,14 +38,55 @@ function EyeSvg({ off }: { off?: boolean }) {
   );
 }
 
-export function PersonalSettings({ profile }: { profile: Profile }) {
+export function PersonalSettings({ profile, avatarUrl: initialAvatar }: { profile: Profile; avatarUrl?: string | null }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [fullName, setFullName] = useState(profile.full_name ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [available, setAvailable] = useState(profile.is_available);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(initialAvatar ?? null);
+  const [uploading, setUploading] = useState(false);
   const [desktopAlerts, setDesktopAlerts] = useState(true);
   const [msg, setMsg] = useState<{ text: string; error?: boolean }>();
+
+  async function onAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setMsg({ text: "Image must be 2 MB or smaller", error: true });
+      return;
+    }
+    setUploading(true);
+    setMsg(undefined);
+    const fd = new FormData();
+    fd.append("file", file);
+    const r = await uploadAvatarAction(fd);
+    if (r.error) {
+      setMsg({ text: r.error, error: true });
+    } else {
+      setAvatarUrl(r.avatarUrl ?? null);
+      await createClient().auth.refreshSession();
+      setMsg({ text: "Profile photo updated" });
+      router.refresh();
+    }
+    setUploading(false);
+  }
+
+  async function onAvatarRemove() {
+    setUploading(true);
+    setMsg(undefined);
+    const r = await removeAvatarAction();
+    if (r.error) {
+      setMsg({ text: r.error, error: true });
+    } else {
+      setAvatarUrl(null);
+      await createClient().auth.refreshSession();
+      setMsg({ text: "Profile photo removed" });
+      router.refresh();
+    }
+    setUploading(false);
+  }
 
   useEffect(() => {
     try {
@@ -103,6 +144,46 @@ export function PersonalSettings({ profile }: { profile: Profile }) {
           <span className="rounded-md bg-brand/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-light">
             {profile.role === "admin" ? "Admin" : "BDE"}
           </span>
+        </div>
+        <div className="mb-5 flex flex-wrap items-center gap-4 rounded-xl border border-zinc-800/80 bg-[#0d0d11] p-4">
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={avatarUrl}
+              alt={fullName || "Profile"}
+              className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-brand/40"
+            />
+          ) : (
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-light to-brand text-xl font-bold uppercase text-white ring-2 ring-brand/35">
+              {(fullName || profile.email || "U").slice(0, 2)}
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-white">Profile photo</p>
+            <p className="mt-0.5 text-xs text-zinc-400">JPG, PNG, WebP or GIF · Max 2 MB</p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <label className={`btn-ghost cursor-pointer px-3 py-1.5 text-xs ${uploading ? "pointer-events-none opacity-60" : ""}`}>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="sr-only"
+                  disabled={uploading}
+                  onChange={onAvatarChange}
+                />
+                {uploading ? "Uploading…" : avatarUrl ? "Change photo" : "Upload photo"}
+              </label>
+              {avatarUrl && (
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={onAvatarRemove}
+                  className="btn-danger px-3 py-1.5 text-xs"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
