@@ -80,6 +80,46 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.8); cur
 .ring-arc { transition: stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1); }
 .blink { animation: blink 1.6s infinite; } @keyframes blink { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) {
-  .rise, .bar-grow, .bar-fill, .float-card, .glow, .blink { animation: none !important; opacity: 1; }
+  .rise, .bar-grow, .bar-fill, .float-card, .glow, .blink, .orb-drift, .orb-drift-slow, .line-draw, .card-shine, .float-3d-a, .float-3d-b { animation: none !important; opacity: 1; }
   .tilt { transform: none !important; }
+}
+
+/* ---------- Login 3D Showcase Animations ---------- */
+@keyframes orbDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(28px, -22px, 0) scale(1.08); }
+  66% { transform: translate3d(-18px, 18px, 0) scale(0.95); }
+}
+.orb-drift { animation: orbDrift 11s ease-in-out infinite; }
+.orb-drift-slow { animation: orbDrift 16s ease-in-out infinite reverse; }
+
+@keyframes float3dA {
+  0%, 100% { transform: translateZ(56px) translateY(0px); }
+  50% { transform: translateZ(56px) translateY(-10px); }
+}
+@keyframes float3dB {
+  0%, 100% { transform: translateZ(44px) translateY(0px); }
+  50% { transform: translateZ(44px) translateY(8px); }
+}
+.float-3d-a { animation: float3dA 5.5s ease-in-out infinite; }
+.float-3d-b { animation: float3dB 6.8s ease-in-out infinite; }
+
+@keyframes lineDraw {
+  from { stroke-dashoffset: 620; }
+  to { stroke-dashoffset: 0; }
+}
+.line-draw {
+  stroke-dasharray: 620;
+  stroke-dashoffset: 620;
+  animation: lineDraw 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+}
+
+@keyframes cardShine {
+  0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+  20% { opacity: 0.28; }
+  55% { opacity: 0.28; }
+  100% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
+}
+.card-shine {
+  animation: cardShine 6.5s ease-in-out infinite;
 }
