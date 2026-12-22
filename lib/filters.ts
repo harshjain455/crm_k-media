@@ -45,10 +45,15 @@ export function applyLeadFilters<Q extends Record<string, any>>(query: Q, f: Lea
   if (f.followups) {
     const now = new Date();
     const istToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
-    q = q.not("follow_up_at", "is", null).not("status", "in", "(converted,lost,not_interested)");
-    if (f.followups === "overdue") q = q.lt("follow_up_at", now.toISOString());
-    if (f.followups === "today") q = q.gte("follow_up_at", istDayStart(istToday)).lt("follow_up_at", istDayEnd(istToday));
-    if (f.followups === "upcoming") q = q.gte("follow_up_at", now.toISOString());
+    q = q.not("status", "in", "(converted,lost,not_interested)");
+    if (f.followups === "all") {
+      q = q.or("follow_up_at.not.is.null,status.eq.follow_up");
+    } else {
+      q = q.not("follow_up_at", "is", null);
+      if (f.followups === "overdue") q = q.lt("follow_up_at", now.toISOString());
+      if (f.followups === "today") q = q.gte("follow_up_at", istDayStart(istToday)).lt("follow_up_at", istDayEnd(istToday));
+      if (f.followups === "upcoming") q = q.gte("follow_up_at", now.toISOString());
+    }
   }
   return q as Q;
 }

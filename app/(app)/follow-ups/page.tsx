@@ -15,15 +15,15 @@ export default async function FollowUpsPage() {
     supabase
       .from("leads")
       .select("*", { count: "exact" })
-      .not("follow_up_at", "is", null)
       .not("status", "in", `(${CLOSED_STATUSES.join(",")})`)
-      .lt("follow_up_at", new Date().toISOString())
-      .order("follow_up_at", { ascending: true })
+      .or("follow_up_at.not.is.null,status.eq.follow_up")
+      .order("follow_up_at", { ascending: true, nullsFirst: false })
+      .order("updated_at", { ascending: false })
       .range(0, 49),
   ]);
   return (
     <>
-      <PageHeader title="Follow-Ups" subtitle="Open leads with a scheduled follow-up. Overdue ones are highlighted in red." />
+      <PageHeader title="Follow-Ups" subtitle="Every lead marked Follow-Up Required or with a scheduled follow-up date. Overdue ones are highlighted in red." />
       <Suspense fallback={<div className="h-64 animate-pulse rounded-xl border border-line bg-coal" />}>
         <LeadsTable
           userId={profile.id}

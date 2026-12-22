@@ -34,7 +34,7 @@ export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "al
   const params = useSearchParams();
   const filters = useMemo<LeadFilters>(() => {
     const f = filtersFromParams(new URLSearchParams(params.toString()));
-    if (mode === "followups" && !f.followups) f.followups = "overdue";
+    if (mode === "followups" && !f.followups) f.followups = "all";
     return f;
   }, [params, mode]);
   const page = Math.max(1, Number(params.get("page") || 1));
@@ -58,7 +58,7 @@ export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "al
   const load = useCallback(async () => {
     let q = applyLeadFilters(supabase.from("leads").select("*", { count: "exact" }), filters);
     q = mode === "followups"
-      ? q.order("follow_up_at", { ascending: true })
+      ? q.order("follow_up_at", { ascending: true, nullsFirst: false }).order("updated_at", { ascending: false })
       : q.order("created_at", { ascending: false });
     const { data, count: c, error } = await q.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
     if (error) say(error.message, true);
@@ -81,7 +81,7 @@ export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "al
 
   const setFilter = useCallback((patch: Partial<LeadFilters>) => {
     const next = filtersToParams({ ...filters, ...patch });
-    if (mode === "followups" && next.get("followups") === "overdue" && !patch.followups) next.delete("followups");
+    if (mode === "followups" && next.get("followups") === "all" && !patch.followups) next.delete("followups");
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   }, [filters, pathname, router, mode]);
 
@@ -172,7 +172,7 @@ export default function LeadsTable({ userId, isAdmin, bdes, services, mode = "al
 
       {mode === "followups" && (
         <div className="mb-3 flex gap-1 rounded-lg border border-line bg-coal p-1 text-sm sm:w-fit">
-          {(["overdue", "today", "upcoming", "all"] as const).map((k) => (
+          {(["all", "overdue", "today", "upcoming"] as const).map((k) => (
             <button key={k} onClick={() => setFilter({ followups: k })}
               className={`flex-1 rounded-md px-3 py-1.5 capitalize transition sm:flex-none ${
                 filters.followups === k ? "bg-brand text-[#ffffff] font-medium" : "text-zinc-400 hover:text-white"}`}>
